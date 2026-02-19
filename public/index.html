@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Should I Buy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #f5f2e9;
+        --bg-soft: #faf8f2;
+        --ink: #1f2a2f;
+        --muted: #5f6f74;
+        --accent: #0f6a59;
+        --border: #ced6d2;
+        --panel-shadow: 0 20px 40px rgba(21, 40, 44, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Space Grotesk", "Segoe UI", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 12% 8%, #f5d7bb 0, transparent 35%),
+          radial-gradient(circle at 90% 22%, #cae7df 0, transparent 32%),
+          linear-gradient(145deg, #f3eee2, #f9f7f0 48%, #efece2);
+      }
+
+      .app {
+        width: min(1040px, 94vw);
+        margin: 32px auto 48px;
+        display: grid;
+        gap: 16px;
+      }
+
+      .card {
+        background: linear-gradient(170deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.66));
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        box-shadow: var(--panel-shadow);
+        backdrop-filter: blur(2px);
+        animation: rise 420ms ease-out both;
+      }
+
+      .header {
+        padding: 22px 22px 18px;
+      }
+
+      .title {
+        margin: 0;
+        font-size: clamp(1.45rem, 3.3vw, 2.1rem);
+        line-height: 1.05;
+        letter-spacing: 0.02em;
+      }
+
+      .subtitle {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 0.96rem;
+      }
+
+      .controls {
+        padding: 16px 22px 22px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+      }
+
+      .item-input,
+      .adv-input,
+      .adv-select {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font: 500 1rem/1 "IBM Plex Mono", monospace;
+        color: var(--ink);
+        background: #fffdf8;
+      }
+
+      .item-input:focus,
+      .adv-input:focus,
+      .adv-select:focus {
+        outline: 2px solid rgba(15, 106, 89, 0.28);
+        outline-offset: 1px;
+        border-color: rgba(15, 106, 89, 0.45);
+      }
+
+      .lookup-btn {
+        border: 0;
+        border-radius: 12px;
+        padding: 0 18px;
+        min-height: 46px;
+        font: 700 0.95rem/1 "Space Grotesk", sans-serif;
+        color: #effcf7;
+        background: linear-gradient(160deg, #16816c, #0b5e4e);
+        cursor: pointer;
+        transition: transform 0.18s ease, filter 0.18s ease;
+      }
+
+      .lookup-btn:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.04);
+      }
+
+      .lookup-btn:disabled {
+        cursor: wait;
+        opacity: 0.68;
+      }
+
+      .advanced {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .field {
+        display: grid;
+        gap: 4px;
+      }
+
+      .field-label {
+        color: var(--muted);
+        font-size: 0.74rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .meta {
+        color: var(--muted);
+        font-size: 0.85rem;
+        min-height: 1.2em;
+      }
+
+      .error {
+        color: #a13120;
+        font-size: 0.88rem;
+        min-height: 1.2em;
+      }
+
+      .results {
+        display: grid;
+        gap: 16px;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .signal {
+        padding: 16px 18px;
+        border-radius: 16px;
+      }
+
+      .signal.good {
+        background: linear-gradient(180deg, rgba(216, 241, 233, 0.92), rgba(216, 241, 233, 0.65));
+        border: 1px solid #aad1c5;
+      }
+
+      .signal.warn {
+        background: linear-gradient(180deg, rgba(248, 228, 216, 0.95), rgba(248, 228, 216, 0.68));
+        border: 1px solid #ebc3ae;
+      }
+
+      .signal.neutral {
+        background: linear-gradient(180deg, rgba(232, 238, 241, 0.95), rgba(232, 238, 241, 0.62));
+        border: 1px solid #ccd6db;
+      }
+
+      .signal-label {
+        margin: 0;
+        font-size: 1.14rem;
+        line-height: 1.15;
+      }
+
+      .signal-reason {
+        margin: 8px 0 0;
+        color: #314046;
+        font-size: 0.93rem;
+      }
+
+      .stat-grid {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .stat {
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: linear-gradient(180deg, var(--bg-soft), #ffffff);
+      }
+
+      .stat-label {
+        margin: 0;
+        font-size: 0.75rem;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .stat-value {
+        margin: 8px 0 0;
+        font: 700 1.18rem/1.15 "Space Grotesk", sans-serif;
+      }
+
+      .table-card {
+        padding: 0;
+        overflow: hidden;
+      }
+
+      .table-head {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .table-title {
+        margin: 0;
+        font-size: 0.95rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 680px;
+        font-size: 0.89rem;
+      }
+
+      th,
+      td {
+        padding: 10px 12px;
+        text-align: right;
+        border-bottom: 1px solid #e2e6e4;
+      }
+
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+
+      th {
+        color: #44545a;
+        font-size: 0.77rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        background: #f6f7f3;
+      }
+
+      tr:nth-child(even) td {
+        background: #fbfcfa;
+      }
+
+      .empty {
+        padding: 18px;
+        color: var(--muted);
+        text-align: center;
+        font-size: 0.92rem;
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 940px) {
+        .advanced,
+        .stat-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 640px) {
+        .app {
+          margin: 16px auto 32px;
+          gap: 12px;
+        }
+
+        .header,
+        .controls {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+
+        .form,
+        .advanced,
+        .stat-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .lookup-btn {
+          min-height: 42px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="card header">
+        <h1 class="title">Should I Buy This?</h1>
+        <p class="subtitle">
+          Cloudflare Pages version. Enter an item ID and compare current listings against recent Universalis sales.
+        </p>
+      </section>
+
+      <section class="card controls">
+        <form id="lookupForm" class="form">
+          <input
+            id="itemIdInput"
+            class="item-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Item ID (example: 22528)"
+            required
+          />
+          <button id="lookupBtn" class="lookup-btn" type="submit">Analyze</button>
+        </form>
+
+        <div class="advanced">
+          <label class="field">
+            <span class="field-label">Scope</span>
+            <input id="scopeInput" class="adv-input" type="text" value="NA" placeholder="NA" />
+          </label>
+          <label class="field">
+            <span class="field-label">Days</span>
+            <input id="daysInput" class="adv-input" type="number" value="30" min="1" step="1" />
+          </label>
+          <label class="field">
+            <span class="field-label">HQ Listing</span>
+            <select id="hqListingSelect" class="adv-select">
+              <option value="0" selected>No</option>
+              <option value="1">Yes</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">History Mode</span>
+            <select id="hqModeSelect" class="adv-select">
+              <option value="ALL" selected>ALL</option>
+              <option value="HQ">HQ</option>
+              <option value="NQ">NQ</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="meta" class="meta">Default scope: NA | History window: 30 days</div>
+        <div id="error" class="error"></div>
+      </section>
+
+      <section id="results" class="results hidden">
+        <section id="signal" class="card signal neutral">
+          <h2 id="signalLabel" class="signal-label">Waiting for data</h2>
+          <p id="signalReason" class="signal-reason"></p>
+        </section>
+
+        <section class="stat-grid">
+          <article class="stat">
+            <p class="stat-label">Lowest Listing</p>
+            <p id="lowestPrice" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Lowest World</p>
+            <p id="lowestWorld" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Median (30d)</p>
+            <p id="median" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">P20 (30d)</p>
+            <p id="p20" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Average (30d)</p>
+            <p id="avg" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Min / Max (30d)</p>
+            <p id="minMax" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Sales Count</p>
+            <p id="count" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Units Sold</p>
+            <p id="units" class="stat-value">-</p>
+          </article>
+        </section>
+
+        <section class="card table-card">
+          <div class="table-head">
+            <h3 class="table-title">Daily Sales Breakdown</h3>
+            <span id="slopeMeta" class="meta"></span>
+          </div>
+          <div id="tableWrap" class="table-wrap"></div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      const formEl = document.getElementById("lookupForm");
+      const inputEl = document.getElementById("itemIdInput");
+      const scopeEl = document.getElementById("scopeInput");
+      const daysEl = document.getElementById("daysInput");
+      const hqListingEl = document.getElementById("hqListingSelect");
+      const hqModeEl = document.getElementById("hqModeSelect");
+      const buttonEl = document.getElementById("lookupBtn");
+      const errorEl = document.getElementById("error");
+      const metaEl = document.getElementById("meta");
+      const resultsEl = document.getElementById("results");
+      const signalEl = document.getElementById("signal");
+      const signalLabelEl = document.getElementById("signalLabel");
+      const signalReasonEl = document.getElementById("signalReason");
+      const slopeMetaEl = document.getElementById("slopeMeta");
+      const tableWrapEl = document.getElementById("tableWrap");
+
+      const statEls = {
+        lowestPrice: document.getElementById("lowestPrice"),
+        lowestWorld: document.getElementById("lowestWorld"),
+        median: document.getElementById("median"),
+        p20: document.getElementById("p20"),
+        avg: document.getElementById("avg"),
+        minMax: document.getElementById("minMax"),
+        count: document.getElementById("count"),
+        units: document.getElementById("units"),
+      };
+
+      const gilInt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+      const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+      formEl.addEventListener("submit", (event) => {
+        event.preventDefault();
+        lookup();
+      });
+
+      async function lookup() {
+        clearError();
+
+        const itemId = inputEl.value.trim();
+        if (!/^\d+$/.test(itemId)) {
+          showError("Enter a numeric item ID.");
+          return;
+        }
+
+        const scope = (scopeEl.value || "NA").trim() || "NA";
+        const days = Math.max(1, Number.parseInt(String(daysEl.value || "30"), 10) || 30);
+        const hq = hqListingEl.value === "1";
+        const hqMode = String(hqModeEl.value || "ALL").toUpperCase();
+
+        setBusy(true);
+        metaEl.textContent = "Loading item report...";
+
+        try {
+          const [lowestWorldRows, medianRows, p20Rows, avgRows, dailyRows] = await Promise.all([
+            fetchCsvRows("/api/lowest-world", { scope, itemId, hq: hq ? "1" : "0" }),
+            fetchCsvRows("/api/hist", { scope, itemId, days: String(days), hqMode, metric: "MEDIAN" }),
+            fetchCsvRows("/api/hist", { scope, itemId, days: String(days), hqMode, metric: "P20" }),
+            fetchCsvRows("/api/hist", { scope, itemId, days: String(days), hqMode, metric: "AVG" }),
+            fetchCsvRows("/api/sales-daily", { scope, itemId, days: String(days), hqMode }),
+          ]);
+
+          const daily = parseDailyRows(dailyRows);
+          const summary = summarize(daily, {
+            median: readNumberCell(medianRows, 0, 0),
+            p20: readNumberCell(p20Rows, 0, 0),
+            avg: readNumberCell(avgRows, 0, 0),
+          });
+
+          const report = {
+            ok: true,
+            itemId,
+            scope,
+            days,
+            lowest: {
+              price: readNumberCell(lowestWorldRows, 0, 0),
+              worldName: readStringCell(lowestWorldRows, 0, 1),
+            },
+            summary,
+            daily,
+          };
+
+          report.signal = buildSignal(report.lowest.price, report.summary);
+          renderReport(report);
+        } catch (err) {
+          showError(err && err.message ? err.message : "Failed to load report.");
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function fetchCsvRows(path, query) {
+        const params = new URLSearchParams();
+        Object.entries(query).forEach(([k, v]) => {
+          if (v !== null && v !== undefined && String(v).length) params.set(k, String(v));
+        });
+
+        const response = await fetch(`${path}?${params.toString()}`);
+        if (!response.ok) {
+          throw new Error(`Request failed (${response.status}) for ${path}`);
+        }
+
+        const text = await response.text();
+        return parseCsv(text);
+      }
+
+      function parseCsv(text) {
+        const rows = [];
+        let row = [];
+        let cell = "";
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i += 1) {
+          const ch = text[i];
+
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') {
+                cell += '"';
+                i += 1;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              cell += ch;
+            }
+            continue;
+          }
+
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(cell);
+            cell = "";
+          } else if (ch === "\n") {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = "";
+          } else if (ch !== "\r") {
+            cell += ch;
+          }
+        }
+
+        if (cell !== "" || row.length) {
+          row.push(cell);
+          rows.push(row);
+        }
+
+        return rows;
+      }
+
+      function parseDailyRows(rows) {
+        if (!rows.length) return [];
+
+        let start = 0;
+        const first = String(rows[0][0] || "").trim().toLowerCase();
+        if (first === "date") start = 1;
+
+        const out = [];
+        for (let i = start; i < rows.length; i += 1) {
+          const row = rows[i] || [];
+          const date = String(row[0] || "").trim();
+          if (!date) continue;
+
+          out.push({
+            date,
+            medianPpu: toNumber(row[1]),
+            avgPpuWeighted: toNumber(row[2]),
+            minPpu: toNumber(row[3]),
+            maxPpu: toNumber(row[4]),
+            unitsSold: toNumber(row[5]),
+            salesCount: toNumber(row[6]),
+          });
+        }
+
+        return out;
+      }
+
+      function summarize(daily, partial) {
+        const summary = {
+          median: partial.median,
+          p20: partial.p20,
+          avg: partial.avg,
+          min: null,
+          max: null,
+          count: null,
+          units: null,
+          slope: 0,
+        };
+
+        if (!daily.length) return summary;
+
+        let min = Infinity;
+        let max = -Infinity;
+        let count = 0;
+        let units = 0;
+        const dailyMedians = [];
+
+        daily.forEach((row) => {
+          if (typeof row.minPpu === "number") min = Math.min(min, row.minPpu);
+          if (typeof row.maxPpu === "number") max = Math.max(max, row.maxPpu);
+          if (typeof row.salesCount === "number") count += row.salesCount;
+          if (typeof row.unitsSold === "number") units += row.unitsSold;
+          if (typeof row.medianPpu === "number") dailyMedians.push(row.medianPpu);
+        });
+
+        summary.min = min === Infinity ? null : min;
+        summary.max = max === -Infinity ? null : max;
+        summary.count = count;
+        summary.units = units;
+        summary.slope = calcSlope(dailyMedians);
+        return summary;
+      }
+
+      function calcSlope(yVals) {
+        const n = yVals.length;
+        if (n < 2) return 0;
+
+        let sumX = 0;
+        let sumY = 0;
+        let sumXY = 0;
+        let sumXX = 0;
+
+        for (let i = 0; i < n; i += 1) {
+          const x = i + 1;
+          const y = yVals[i];
+          sumX += x;
+          sumY += y;
+          sumXY += x * y;
+          sumXX += x * x;
+        }
+
+        const denom = n * sumXX - sumX * sumX;
+        return denom === 0 ? 0 : (n * sumXY - sumX * sumY) / denom;
+      }
+
+      function buildSignal(lowestPrice, summary) {
+        if (typeof lowestPrice !== "number") {
+          return {
+            tone: "neutral",
+            label: "No active listing",
+            reason: "No current listing was returned for this item in the selected scope.",
+          };
+        }
+
+        if (typeof summary.median !== "number") {
+          return {
+            tone: "neutral",
+            label: "No recent history",
+            reason: "There are no recent sales in this window, so there is nothing to compare against.",
+          };
+        }
+
+        if (typeof summary.p20 === "number" && lowestPrice <= summary.p20) {
+          return {
+            tone: "good",
+            label: "Strong buy zone",
+            reason: "Current listing is at or below the 20th percentile of recent sale prices.",
+          };
+        }
+
+        if (lowestPrice <= summary.median) {
+          return {
+            tone: "good",
+            label: "Reasonable buy",
+            reason: "Current listing is below the selected-window median sale price.",
+          };
+        }
+
+        if (summary.slope < 0) {
+          return {
+            tone: "warn",
+            label: "Maybe wait",
+            reason: "Price is above median while daily medians are trending downward.",
+          };
+        }
+
+        return {
+          tone: "warn",
+          label: "Likely overpriced",
+          reason: "Price is above median and recent trend is not dropping.",
+        };
+      }
+
+      function renderReport(report) {
+        resultsEl.classList.remove("hidden");
+        metaEl.textContent = `Item ${report.itemId} | Scope: ${report.scope} | Window: ${report.days} days`;
+
+        renderSignal(report.signal);
+        renderStats(report);
+        renderDailyTable(report.daily || []);
+      }
+
+      function renderSignal(signal) {
+        const tone = signal && signal.tone ? signal.tone : "neutral";
+        signalEl.classList.remove("good", "warn", "neutral");
+        signalEl.classList.add(tone);
+        signalLabelEl.textContent = signal && signal.label ? signal.label : "No signal";
+        signalReasonEl.textContent = signal && signal.reason ? signal.reason : "";
+      }
+
+      function renderStats(report) {
+        const lowest = report.lowest || {};
+        const summary = report.summary || {};
+
+        statEls.lowestPrice.textContent = formatGil(lowest.price);
+        statEls.lowestWorld.textContent = lowest.worldName || "-";
+        statEls.median.textContent = formatGil(summary.median);
+        statEls.p20.textContent = formatGil(summary.p20);
+        statEls.avg.textContent = formatGil(summary.avg);
+
+        const minText = formatGil(summary.min);
+        const maxText = formatGil(summary.max);
+        statEls.minMax.textContent = minText === "-" || maxText === "-" ? "-" : `${minText} / ${maxText}`;
+
+        statEls.count.textContent = formatCount(summary.count);
+        statEls.units.textContent = formatCount(summary.units);
+
+        const slope = typeof summary.slope === "number" ? summary.slope : null;
+        slopeMetaEl.textContent = slope === null ? "" : `Daily median slope: ${decimal.format(slope)}`;
+      }
+
+      function renderDailyTable(rows) {
+        if (!rows.length) {
+          tableWrapEl.innerHTML = '<div class="empty">No daily sales data available.</div>';
+          return;
+        }
+
+        const tableHtml = `
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Median</th>
+                <th>Avg (Wtd)</th>
+                <th>Min</th>
+                <th>Max</th>
+                <th>Units</th>
+                <th>Sales</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows
+                .map(
+                  (row) => `
+                    <tr>
+                      <td>${escapeHtml(row.date)}</td>
+                      <td>${formatGil(row.medianPpu)}</td>
+                      <td>${formatGil(row.avgPpuWeighted)}</td>
+                      <td>${formatGil(row.minPpu)}</td>
+                      <td>${formatGil(row.maxPpu)}</td>
+                      <td>${formatCount(row.unitsSold)}</td>
+                      <td>${formatCount(row.salesCount)}</td>
+                    </tr>
+                  `,
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+
+        tableWrapEl.innerHTML = tableHtml;
+      }
+
+      function toNumber(value) {
+        const t = String(value ?? "").trim();
+        if (!t.length) return null;
+        const n = Number(t);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function readNumberCell(rows, r, c) {
+        return toNumber(rows?.[r]?.[c]);
+      }
+
+      function readStringCell(rows, r, c) {
+        return String(rows?.[r]?.[c] ?? "").trim();
+      }
+
+      function formatGil(value) {
+        if (typeof value !== "number" || !Number.isFinite(value)) return "-";
+        return `${gilInt.format(Math.round(value))} gil`;
+      }
+
+      function formatCount(value) {
+        if (typeof value !== "number" || !Number.isFinite(value)) return "-";
+        return gilInt.format(Math.round(value));
+      }
+
+      function escapeHtml(value) {
+        return String(value || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function setBusy(busy) {
+        buttonEl.disabled = busy;
+        buttonEl.textContent = busy ? "Analyzing..." : "Analyze";
+      }
+
+      function showError(message) {
+        errorEl.textContent = message || "Unknown error.";
+      }
+
+      function clearError() {
+        errorEl.textContent = "";
+      }
+    </script>
+  </body>
+</html>

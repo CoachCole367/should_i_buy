@@ -1,0 +1,12 @@
+{
+  "name": "uni-sheets-cf",
+  "private": true,
+  "version": "1.0.0",
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "types": "wrangler types --path='./functions/types.d.ts'"
+  }
+}

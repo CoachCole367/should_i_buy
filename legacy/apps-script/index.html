@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Should I Buy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #f5f2e9;
+        --bg-soft: #faf8f2;
+        --ink: #1f2a2f;
+        --muted: #5f6f74;
+        --accent: #0f6a59;
+        --accent-soft: #d9efe9;
+        --warn: #b35024;
+        --warn-soft: #f8e4d8;
+        --border: #ced6d2;
+        --panel-shadow: 0 20px 40px rgba(21, 40, 44, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Space Grotesk", "Segoe UI", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 12% 8%, #f5d7bb 0, transparent 35%),
+          radial-gradient(circle at 90% 22%, #cae7df 0, transparent 32%),
+          linear-gradient(145deg, #f3eee2, #f9f7f0 48%, #efece2);
+      }
+
+      .app {
+        width: min(1040px, 94vw);
+        margin: 32px auto 48px;
+        display: grid;
+        gap: 16px;
+      }
+
+      .card {
+        background: linear-gradient(170deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.66));
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        box-shadow: var(--panel-shadow);
+        backdrop-filter: blur(2px);
+        animation: rise 420ms ease-out both;
+      }
+
+      .header {
+        padding: 22px 22px 18px;
+      }
+
+      .title {
+        margin: 0;
+        font-size: clamp(1.45rem, 3.3vw, 2.1rem);
+        line-height: 1.05;
+        letter-spacing: 0.02em;
+      }
+
+      .subtitle {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 0.96rem;
+      }
+
+      .controls {
+        padding: 16px 22px 22px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+      }
+
+      .item-input {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font: 500 1rem/1 "IBM Plex Mono", monospace;
+        color: var(--ink);
+        background: #fffdf8;
+      }
+
+      .item-input:focus {
+        outline: 2px solid rgba(15, 106, 89, 0.28);
+        outline-offset: 1px;
+        border-color: rgba(15, 106, 89, 0.45);
+      }
+
+      .lookup-btn {
+        border: 0;
+        border-radius: 12px;
+        padding: 0 18px;
+        min-height: 46px;
+        font: 700 0.95rem/1 "Space Grotesk", sans-serif;
+        color: #effcf7;
+        background: linear-gradient(160deg, #16816c, #0b5e4e);
+        cursor: pointer;
+        transition: transform 0.18s ease, filter 0.18s ease;
+      }
+
+      .lookup-btn:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.04);
+      }
+
+      .lookup-btn:disabled {
+        cursor: wait;
+        opacity: 0.68;
+      }
+
+      .meta {
+        color: var(--muted);
+        font-size: 0.85rem;
+        min-height: 1.2em;
+      }
+
+      .error {
+        color: #a13120;
+        font-size: 0.88rem;
+        min-height: 1.2em;
+      }
+
+      .results {
+        display: grid;
+        gap: 16px;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .signal {
+        padding: 16px 18px;
+        border-radius: 16px;
+      }
+
+      .signal.good {
+        background: linear-gradient(180deg, rgba(216, 241, 233, 0.92), rgba(216, 241, 233, 0.65));
+        border: 1px solid #aad1c5;
+      }
+
+      .signal.warn {
+        background: linear-gradient(180deg, rgba(248, 228, 216, 0.95), rgba(248, 228, 216, 0.68));
+        border: 1px solid #ebc3ae;
+      }
+
+      .signal.neutral {
+        background: linear-gradient(180deg, rgba(232, 238, 241, 0.95), rgba(232, 238, 241, 0.62));
+        border: 1px solid #ccd6db;
+      }
+
+      .signal-label {
+        margin: 0;
+        font-size: 1.14rem;
+        line-height: 1.15;
+      }
+
+      .signal-reason {
+        margin: 8px 0 0;
+        color: #314046;
+        font-size: 0.93rem;
+      }
+
+      .stat-grid {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .stat {
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: linear-gradient(180deg, var(--bg-soft), #ffffff);
+      }
+
+      .stat-label {
+        margin: 0;
+        font-size: 0.75rem;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .stat-value {
+        margin: 8px 0 0;
+        font: 700 1.18rem/1.15 "Space Grotesk", sans-serif;
+      }
+
+      .table-card {
+        padding: 0;
+        overflow: hidden;
+      }
+
+      .table-head {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .table-title {
+        margin: 0;
+        font-size: 0.95rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 680px;
+        font-size: 0.89rem;
+      }
+
+      th,
+      td {
+        padding: 10px 12px;
+        text-align: right;
+        border-bottom: 1px solid #e2e6e4;
+      }
+
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+
+      th {
+        color: #44545a;
+        font-size: 0.77rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        background: #f6f7f3;
+      }
+
+      tr:nth-child(even) td {
+        background: #fbfcfa;
+      }
+
+      .empty {
+        padding: 18px;
+        color: var(--muted);
+        text-align: center;
+        font-size: 0.92rem;
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 940px) {
+        .stat-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 640px) {
+        .app {
+          margin: 16px auto 32px;
+          gap: 12px;
+        }
+
+        .header,
+        .controls {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+
+        .form {
+          grid-template-columns: 1fr;
+        }
+
+        .lookup-btn {
+          min-height: 42px;
+        }
+
+        .stat-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="card header">
+        <h1 class="title">Should I Buy This?</h1>
+        <p class="subtitle">
+          Enter an item ID to compare the current lowest listing against recent sales data.
+        </p>
+      </section>
+
+      <section class="card controls">
+        <form id="lookupForm" class="form">
+          <input
+            id="itemIdInput"
+            class="item-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Item ID (example: 22528)"
+            required
+          />
+          <button id="lookupBtn" class="lookup-btn" type="submit">Analyze</button>
+        </form>
+        <div id="meta" class="meta">Default scope: North-America | History window: 30 days</div>
+        <div id="error" class="error"></div>
+      </section>
+
+      <section id="results" class="results hidden">
+        <section id="signal" class="card signal neutral">
+          <h2 id="signalLabel" class="signal-label">Waiting for data</h2>
+          <p id="signalReason" class="signal-reason"></p>
+        </section>
+
+        <section class="stat-grid">
+          <article class="stat">
+            <p class="stat-label">Lowest Listing</p>
+            <p id="lowestPrice" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Lowest World</p>
+            <p id="lowestWorld" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Median (30d)</p>
+            <p id="median" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">P20 (30d)</p>
+            <p id="p20" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Average (30d)</p>
+            <p id="avg" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Min / Max (30d)</p>
+            <p id="minMax" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Sales Count</p>
+            <p id="count" class="stat-value">-</p>
+          </article>
+          <article class="stat">
+            <p class="stat-label">Units Sold</p>
+            <p id="units" class="stat-value">-</p>
+          </article>
+        </section>
+
+        <section class="card table-card">
+          <div class="table-head">
+            <h3 class="table-title">Daily Sales Breakdown</h3>
+            <span id="slopeMeta" class="meta"></span>
+          </div>
+          <div id="tableWrap" class="table-wrap"></div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      const formEl = document.getElementById("lookupForm");
+      const inputEl = document.getElementById("itemIdInput");
+      const buttonEl = document.getElementById("lookupBtn");
+      const errorEl = document.getElementById("error");
+      const metaEl = document.getElementById("meta");
+      const resultsEl = document.getElementById("results");
+      const signalEl = document.getElementById("signal");
+      const signalLabelEl = document.getElementById("signalLabel");
+      const signalReasonEl = document.getElementById("signalReason");
+      const slopeMetaEl = document.getElementById("slopeMeta");
+      const tableWrapEl = document.getElementById("tableWrap");
+
+      const statEls = {
+        lowestPrice: document.getElementById("lowestPrice"),
+        lowestWorld: document.getElementById("lowestWorld"),
+        median: document.getElementById("median"),
+        p20: document.getElementById("p20"),
+        avg: document.getElementById("avg"),
+        minMax: document.getElementById("minMax"),
+        count: document.getElementById("count"),
+        units: document.getElementById("units"),
+      };
+
+      const gilInt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+      const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+      formEl.addEventListener("submit", event => {
+        event.preventDefault();
+        lookup();
+      });
+
+      function lookup() {
+        clearError();
+        const itemId = inputEl.value.trim();
+        if (!/^\d+$/.test(itemId)) {
+          showError("Enter a numeric item ID.");
+          return;
+        }
+
+        setBusy(true);
+        metaEl.textContent = "Loading item report...";
+
+        google.script.run
+          .withSuccessHandler(renderReport)
+          .withFailureHandler(err => {
+            setBusy(false);
+            showError(err && err.message ? err.message : "Failed to load report.");
+          })
+          .getItemReport(itemId);
+      }
+
+      function renderReport(report) {
+        setBusy(false);
+        if (!report || !report.ok) {
+          showError("No report returned.");
+          return;
+        }
+
+        resultsEl.classList.remove("hidden");
+        metaEl.textContent = `Item ${report.itemId} | Scope: ${report.scope} | Window: ${report.days} days`;
+
+        renderSignal(report.signal);
+        renderStats(report);
+        renderDailyTable(report.daily || []);
+      }
+
+      function renderSignal(signal) {
+        const tone = signal && signal.tone ? signal.tone : "neutral";
+        signalEl.classList.remove("good", "warn", "neutral");
+        signalEl.classList.add(tone);
+        signalLabelEl.textContent = signal && signal.label ? signal.label : "No signal";
+        signalReasonEl.textContent = signal && signal.reason ? signal.reason : "";
+      }
+
+      function renderStats(report) {
+        const lowest = report.lowest || {};
+        const summary = report.summary || {};
+
+        statEls.lowestPrice.textContent = formatGil(lowest.price);
+        statEls.lowestWorld.textContent = lowest.worldName || "-";
+        statEls.median.textContent = formatGil(summary.median);
+        statEls.p20.textContent = formatGil(summary.p20);
+        statEls.avg.textContent = formatGil(summary.avg);
+
+        const minText = formatGil(summary.min);
+        const maxText = formatGil(summary.max);
+        statEls.minMax.textContent = minText === "-" || maxText === "-" ? "-" : `${minText} / ${maxText}`;
+
+        statEls.count.textContent = formatCount(summary.count);
+        statEls.units.textContent = formatCount(summary.units);
+
+        const slope = typeof summary.slope === "number" ? summary.slope : null;
+        slopeMetaEl.textContent = slope === null ? "" : `Daily median slope: ${decimal.format(slope)}`;
+      }
+
+      function renderDailyTable(rows) {
+        if (!rows.length) {
+          tableWrapEl.innerHTML = '<div class="empty">No daily sales data available.</div>';
+          return;
+        }
+
+        const header = `
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Median</th>
+                <th>Avg (Wtd)</th>
+                <th>Min</th>
+                <th>Max</th>
+                <th>Units</th>
+                <th>Sales</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows
+                .map(
+                  row => `
+                    <tr>
+                      <td>${escapeHtml(row.date)}</td>
+                      <td>${formatGil(row.medianPpu)}</td>
+                      <td>${formatGil(row.avgPpuWeighted)}</td>
+                      <td>${formatGil(row.minPpu)}</td>
+                      <td>${formatGil(row.maxPpu)}</td>
+                      <td>${formatCount(row.unitsSold)}</td>
+                      <td>${formatCount(row.salesCount)}</td>
+                    </tr>
+                  `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+
+        tableWrapEl.innerHTML = header;
+      }
+
+      function formatGil(value) {
+        if (typeof value !== "number" || !Number.isFinite(value)) return "-";
+        return `${gilInt.format(Math.round(value))} gil`;
+      }
+
+      function formatCount(value) {
+        if (typeof value !== "number" || !Number.isFinite(value)) return "-";
+        return gilInt.format(Math.round(value));
+      }
+
+      function escapeHtml(value) {
+        return String(value || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function setBusy(busy) {
+        buttonEl.disabled = busy;
+        buttonEl.textContent = busy ? "Analyzing..." : "Analyze";
+      }
+
+      function showError(message) {
+        errorEl.textContent = message || "Unknown error.";
+      }
+
+      function clearError() {
+        errorEl.textContent = "";
+      }
+    </script>
+  </body>
+</html>
