@@ -350,7 +350,9 @@
         <div class="advanced">
           <label class="field">
             <span class="field-label">Scope</span>
-            <input id="scopeInput" class="adv-input" type="text" value="NA" placeholder="NA" />
+            <select id="scopeSelect" class="adv-select">
+              <option value="North-America">Loading scopes...</option>
+            </select>
           </label>
           <label class="field">
             <span class="field-label">Days</span>
@@ -373,7 +375,7 @@
           </label>
         </div>
 
-        <div id="meta" class="meta">Default scope: NA | History window: 30 days</div>
+        <div id="meta" class="meta">Default scope: North-America | History window: 30 days</div>
         <div id="error" class="error"></div>
       </section>
 
@@ -431,7 +433,7 @@
     <script>
       const formEl = document.getElementById("lookupForm");
       const inputEl = document.getElementById("itemIdInput");
-      const scopeEl = document.getElementById("scopeInput");
+      const scopeEl = document.getElementById("scopeSelect");
       const daysEl = document.getElementById("daysInput");
       const hqListingEl = document.getElementById("hqListingSelect");
       const hqModeEl = document.getElementById("hqModeSelect");
@@ -458,11 +460,21 @@
 
       const gilInt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
       const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+      const DEFAULT_SCOPE = "North-America";
+      const SCOPE_STORAGE_KEY = "should-i-buy.scope";
 
       formEl.addEventListener("submit", (event) => {
         event.preventDefault();
         lookup();
       });
+      daysEl.addEventListener("input", updateDefaultMeta);
+      scopeEl.addEventListener("change", () => {
+        persistScope(scopeEl.value);
+        updateDefaultMeta();
+      });
+
+      initScopeSelect();
+      updateDefaultMeta();
 
       async function lookup() {
         clearError();
@@ -473,10 +485,11 @@
           return;
         }
 
-        const scope = (scopeEl.value || "NA").trim() || "NA";
+        const scope = (scopeEl.value || DEFAULT_SCOPE).trim() || DEFAULT_SCOPE;
         const days = Math.max(1, Number.parseInt(String(daysEl.value || "30"), 10) || 30);
         const hq = hqListingEl.value === "1";
         const hqMode = String(hqModeEl.value || "ALL").toUpperCase();
+        persistScope(scope);
 
         setBusy(true);
         metaEl.textContent = "Loading item report...";
@@ -517,6 +530,110 @@
         } finally {
           setBusy(false);
         }
+      }
+
+      async function initScopeSelect() {
+        populateScopeSelect({
+          regions: [{ value: DEFAULT_SCOPE, label: DEFAULT_SCOPE }],
+          dataCenters: [],
+          worlds: [],
+        });
+
+        const savedScope = getSavedScope();
+        if (savedScope && hasScopeOption(savedScope)) {
+          scopeEl.value = savedScope;
+        } else if (hasScopeOption(DEFAULT_SCOPE)) {
+          scopeEl.value = DEFAULT_SCOPE;
+        }
+
+        try {
+          const scopes = await fetchScopes();
+          populateScopeSelect(scopes);
+
+          const preferredScope = savedScope && hasScopeOption(savedScope)
+            ? savedScope
+            : hasScopeOption(DEFAULT_SCOPE)
+              ? DEFAULT_SCOPE
+              : scopeEl.options[0]?.value || DEFAULT_SCOPE;
+
+          scopeEl.value = preferredScope;
+          persistScope(preferredScope);
+        } catch {
+          // Keep fallback options if scope discovery fails.
+        }
+      }
+
+      async function fetchScopes() {
+        const response = await fetch("/api/scopes");
+        if (!response.ok) {
+          throw new Error("Failed to load scope list.");
+        }
+        return response.json();
+      }
+
+      function populateScopeSelect(scopes) {
+        const fragment = document.createDocumentFragment();
+        addScopeGroup(fragment, "Regions", scopes?.regions);
+        addScopeGroup(fragment, "Data Centers", scopes?.dataCenters);
+        addScopeGroup(fragment, "Servers (Worlds)", scopes?.worlds);
+
+        scopeEl.innerHTML = "";
+        scopeEl.appendChild(fragment);
+
+        if (!scopeEl.options.length) {
+          const option = document.createElement("option");
+          option.value = DEFAULT_SCOPE;
+          option.textContent = DEFAULT_SCOPE;
+          scopeEl.appendChild(option);
+        }
+      }
+
+      function addScopeGroup(fragment, label, options) {
+        if (!Array.isArray(options) || !options.length) return;
+
+        const group = document.createElement("optgroup");
+        group.label = label;
+
+        options.forEach((entry) => {
+          const value = String(entry?.value ?? "").trim();
+          if (!value) return;
+
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = String(entry?.label ?? value);
+          group.appendChild(option);
+        });
+
+        if (group.children.length) {
+          fragment.appendChild(group);
+        }
+      }
+
+      function hasScopeOption(value) {
+        return Array.from(scopeEl.options).some((option) => option.value === value);
+      }
+
+      function persistScope(scope) {
+        try {
+          localStorage.setItem(SCOPE_STORAGE_KEY, scope);
+        } catch {
+          // Ignore storage failures in private mode/restricted browsers.
+        }
+      }
+
+      function getSavedScope() {
+        try {
+          return String(localStorage.getItem(SCOPE_STORAGE_KEY) || "").trim();
+        } catch {
+          return "";
+        }
+      }
+
+      function updateDefaultMeta() {
+        if (!resultsEl.classList.contains("hidden")) return;
+        const scope = (scopeEl.value || DEFAULT_SCOPE).trim() || DEFAULT_SCOPE;
+        const days = Math.max(1, Number.parseInt(String(daysEl.value || "30"), 10) || 30);
+        metaEl.textContent = `Default scope: ${scope} | History window: ${days} days`;
       }
 
       async function fetchCsvRows(path, query) {

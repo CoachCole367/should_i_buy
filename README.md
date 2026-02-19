@@ -22,6 +22,9 @@ npm run dev
 - `/api/hist?scope=NA&itemId=22528&days=30&hqMode=ALL&metric=MEDIAN`
 - `/api/sales-daily?scope=NA&itemId=22528&days=30&hqMode=ALL`
 
+## Scope metadata endpoint (JSON)
+- `/api/scopes` returns Regions, Data Centers, and Worlds for the dashboard scope dropdown.
+
 ## Google Sheets examples
 ```gs
 =IMPORTDATA("https://YOURDOMAIN.pages.dev/api/lowest?scope=NA&itemId=22528&hq=0")
